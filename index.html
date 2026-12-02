@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vivasayi AI | Smart Agriculture Assistant</title>
+  <style>
+    :root { --green:#176b3a; --light:#f3f8f1; --ink:#183126; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:var(--light); color:var(--ink); }
+    header { background:linear-gradient(120deg,#145c32,#319653); color:white; padding:28px 18px; text-align:center; }
+    header h1 { margin:0 0 8px; font-size:clamp(26px,5vw,38px); }
+    header p { margin:0; opacity:.95; }
+    main { width:min(920px,94%); margin:24px auto; }
+    .panel { background:white; border-radius:18px; padding:20px; box-shadow:0 8px 28px #173d2412; }
+    .top { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    label { font-weight:700; }
+    select, textarea { width:100%; padding:13px; border:1px solid #cbd9ce; border-radius:10px; font:inherit; }
+    select { max-width:300px; margin-top:8px; }
+    .chat { margin-top:18px; min-height:250px; max-height:430px; overflow:auto; padding:14px; background:#f7faf7; border-radius:12px; }
+    .msg { white-space:pre-wrap; line-height:1.55; padding:12px 14px; border-radius:12px; margin:9px 0; max-width:90%; }
+    .user { background:#dff2e4; margin-left:auto; }
+    .bot { background:#fff; border:1px solid #e0e9e1; }
+    .entry { display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:14px; }
+    textarea { min-height:54px; resize:vertical; }
+    button { border:0; border-radius:10px; padding:0 22px; background:var(--green); color:white; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .hint { color:#5b7062; font-size:13px; line-height:1.5; margin-top:14px; }
+    footer { text-align:center; color:#607267; padding:20px; font-size:13px; }
+    @media(max-width:560px) { .entry { grid-template-columns:1fr; } button { min-height:48px; } select { max-width:none; width:100%; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌱 Vivasayi AI</h1>
+    <p>Smart Agriculture Assistant | விவசாயிகளுக்கான AI உதவியாளர்</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="top">
+        <div>
+          <label for="crop">பயிரைத் தேர்வு செய்யுங்கள் / Select crop</label><br>
+          <select id="crop">
+            <option>Multiple crops</option><option>Paddy (நெல்)</option>
+            <option>Tomato (தக்காளி)</option><option>Banana (வாழை)</option>
+            <option>Groundnut (நிலக்கடலை)</option><option>Mango (மாம்பழம்)</option>
+            <option>Sugarcane (கரும்பு)</option><option>Other crop</option>
+          </select>
+        </div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg bot">வணக்கம்! நான் Vivasayi AI. எந்தப் பயிர் பற்றியும் தமிழில் அல்லது ஆங்கிலத்தில் கேள்வி கேட்கலாம்.</div>
+      </div>
+      <div class="entry">
+        <textarea id="message" placeholder="உங்கள் விவசாயக் கேள்வியை இங்கே எழுதுங்கள்..."></textarea>
+        <button id="send" onclick="sendMessage()">Send</button>
+      </div>
+      <p class="hint">குறிப்பு: AI வழங்கும் நோய்/உரம்/பூச்சிக்கொல்லி தகவல்கள் ஆரம்ப வழிகாட்டுதல் மட்டுமே. பயன்படுத்துவதற்கு முன் உள்ளூர் வேளாண்மை அலுவலர் அல்லது KVK-யிடம் உறுதிப்படுத்துங்கள்.</p>
+    </section>
+  </main>
+  <footer>Vivasayi AI – Student project prototype</footer>
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('message');
+const send = document.getElementById('send');
+function addMessage(text, who) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+async function sendMessage() {
+  const message = input.value.trim();
+  if (!message) return;
+  addMessage(message, 'user');
+  input.value = '';
+  send.disabled = true; send.textContent = '...';
+  try {
+    const res = await fetch('/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message, crop:document.getElementById('crop').value})
+    });
+    const data = await res.json();
+    addMessage(data.reply || 'பதில் கிடைக்கவில்லை.', 'bot');
+  } catch (e) {
+    addMessage('Server-ஐ அணுக முடியவில்லை. Flask app இயங்குகிறதா எனச் சரிபார்க்கவும்.', 'bot');
+  } finally { send.disabled = false; send.textContent = 'Send'; input.focus(); }
+}
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+</script>
+</body>
+</html>
